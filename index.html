@@ -2055,10 +2055,13 @@ let locked=false;
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)locked=true;else if(locked){locked=false;pause()}});
 addEventListener('keydown',e=>{if(state==='cine'){if((e.code==='Enter'||e.code==='Space')&&!e.repeat&&intro.t>.4){e.preventDefault();finishIntro()}return}keys[e.code]=true;if(e.code==='KeyZ'&&state==='play')zoom=true;if(e.code==='KeyR')reloadHeld();if(e.code==='KeyQ'&&!e.repeat)knife();if(e.code==='Digit1')equip(0);if(e.code==='Digit2'&&state==='play'&&!me.car&&!me.gun&&!(tm&&tm.air))equip(1);if(e.code==='KeyM'&&!e.repeat)toggleMusic();if(e.code==='KeyV'&&!e.repeat&&state==='play'&&!(tm&&tm.air))fpv=!fpv;if(e.code==='KeyE'&&!e.repeat)toggleCar();if(e.code==='KeyF'&&!e.repeat)swapSeat();if(e.code==='Escape')pause();if(e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyZ')zoom=false});
-let noLock=false,mxp=-1;
-function edgeLook(dt){const on=noLock&&!locked&&state==='play'&&!touchOn;document.body.style.cursor=on?'none':'';if(!on||mxp<0)return;const z=innerWidth*.12,k=zoom?.5:1;
-  if(mxp<z)yaw+=(1-mxp/z)*3.4*k*dt;else if(mxp>innerWidth-z)yaw-=(1-(innerWidth-mxp)/z)*3.4*k*dt}
-addEventListener('mousemove',e=>{mxp=e.clientX;if(state!=='play'||!(locked||noLock||e.buttons))return;const s=zoom?.0009:.0025;yaw-=e.movementX*s;pitch=Math.max(-.7,Math.min(tm&&tm.air?1.25:.5,pitch-e.movementY*s))});
+let noLock=false,mxp=-1,spinV=0,lastMv=0;
+function edgeLook(dt){const on=noLock&&!locked&&state==='play'&&!touchOn;document.body.style.cursor=on?'none':'';if(!on||mxp<0)return;const z=innerWidth*.1,k=zoom?.5:1,now=performance.now();
+  const L=mxp<=4,Rr=mxp>=innerWidth-5;
+  if(L||Rr){const dir=L?1:-1;spinV=dir*Math.max(4,Math.abs(spinV));yaw+=spinV*k*dt;return}   // pinned at the edge: keep spinning at swipe speed
+  if(now-lastMv>50){yaw+=spinV*k*dt;spinV*=Math.pow(.2,dt)}                                  // swipe momentum after the finger lifts
+  if(mxp<z)yaw+=(1-mxp/z)*2.2*k*dt;else if(mxp>innerWidth-z)yaw-=(1-(innerWidth-mxp)/z)*2.2*k*dt}
+addEventListener('mousemove',e=>{mxp=e.clientX;if(state!=='play'||!(locked||noLock||e.buttons))return;const s=zoom?.0009:.0025;if(noLock&&!locked){lastMv=performance.now();spinV=spinV*.6+(-e.movementX*s*60)*.4}yaw-=e.movementX*s;pitch=Math.max(-.7,Math.min(tm&&tm.air?1.25:.5,pitch-e.movementY*s))});
 let trig=false,wheelAt=0;addEventListener('mouseup',e=>{if(e.button===0)trig=false});addEventListener('blur',()=>trig=false);
 el.addEventListener('mousedown',e=>{if(state!=='play')return;if(!locked){lock();setTimeout(()=>{if(!locked&&state==='play'&&!touchOn)noLock=true},600)}if(e.button===2)zoom=true;else{trig=true;fire()}});
 addEventListener('mouseup',e=>{if(e.button===2)zoom=false});
