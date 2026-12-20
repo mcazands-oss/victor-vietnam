@@ -151,7 +151,7 @@ body.paused #jungle,body.paused #deep{display:none!important}
 <p id="sub">1968. One hundred soldiers. One walks out.</p></header>
 <div id="modes"><button data-d="100 soldiers. Last one standing." id="play">Battle Royale</button><button data-d="Hold the most objectives." id="teams">Teams</button><button data-d="Two teams in thick growth." id="jungle">Jungle</button><button data-d="Battle royale in deep jungle." id="deep">Jungle Royale</button><button data-d="Storm the enemy firebase line." id="nml">Firebase Assault</button><button data-d="Jets and prop planes." id="air">Dogfight</button><button data-d="Three men behind the lines." id="campaign">Campaign</button></div>
 <div id="mbar"><label id="namer">Your name <input id="nick" maxlength="16" placeholder="You" autocomplete="off" spellcheck="false"></label><button id="custom">Customize soldier</button><button id="home" style="display:none">Back to home</button><button id="tune">Music: on</button><button id="gore">Blood: on</button><button id="timeb">Time: Day</button></div>
-<p id="how">WASD move · Shift sprint · Space jump<br>Mouse aim · Click fire (cannon in a tank) · Right-click scope · V first / third person · R reload · 1 / 2 or wheel swap weapons · Q knife takedown (get close) · F swap jeep seat (driver / gunner) · walk into a tower ladder to climb · E open doors, use jeep, tank, Huey or cannon<br>Huey: W/S fly · A/D turn · Space up · Shift down · Click to fire · M music · Esc pause<br>Red squares are enemy tanks, and they shoot. Shells wreck a jeep in 2 hits, a tank in 4.<br>Brown crates give ammo, white crates heal. Stay inside the gas ring.<br>Bullets shatter windows. Shells crumble walls. Two ground-floor walls down and the building falls. Ruins topple too.</p>
+<p id="how">WASD move · Shift sprint · Space jump<br>Mouse aim · Click fire (cannon in a tank) · Right-click scope · V first / third person · R reload · 1 / 2 swap weapons · Z aim · Q knife takedown (get close) · F swap jeep seat (driver / gunner) · walk into a tower ladder to climb · E open doors, use jeep, tank, Huey or cannon<br>Huey: W/S fly · A/D turn · Space up · Shift down · Click to fire · M music · Esc pause<br>Red squares are enemy tanks, and they shoot. Shells wreck a jeep in 2 hits, a tank in 4.<br>Brown crates give ammo, white crates heal. Stay inside the gas ring.<br>Bullets shatter windows. Shells crumble walls. Two ground-floor walls down and the building falls. Ruins topple too.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1239,7 +1239,7 @@ function drive(dt){
 let shells=[],booms=[],quake=0;
 function aimPoint(){view();const d=cam.getWorldDirection(new V),skip=me.gun?2.6:cam.position.distanceTo(new V(me.x,me.y+2,me.z))+4,o=cam.position.clone().addScaledVector(d,skip);return cast(new THREE.Ray(o,d),160,me).point}
 function glow(c,o=1){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false})}
-function bit(geo,m,p,v,life,grow,grav){const o=new THREE.Mesh(geo,m);o.position.copy(p);scene.add(o);booms.push({o,v,life,max:life,grow,grav,base:m.opacity})}
+function bit(geo,m,p,v,life,grow,grav,spin){const o=new THREE.Mesh(geo,m);o.position.copy(p);scene.add(o);const b={o,v,life,max:life,grow,grav,base:m.opacity,spin};booms.push(b);return b}
 const ball=(r,c,o)=>[new THREE.SphereGeometry(r,10,8),glow(c,o)];
 function cannon(){
   const c=me.car;if(c.load>0||state!=='play')return;c.load=2;
@@ -1255,6 +1255,20 @@ function shell(from,target,by,c){
   boom(Math.hypot(c.x-me.x,c.z-me.z),.5)
 }
 function boom(d,len){try{ac=ac||new AudioContext();const n=ac.createBuffer(1,ac.sampleRate*len*2,ac.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/(a.length*.2));const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;f.type='lowpass';f.frequency.value=380;v.gain.value=1.6/(1+d*.05);s.connect(f).connect(v).connect(ac.destination);s.start()}catch(e){}}
+// a ragged, random blast: lumpy fire, drifting smoke, streaking sparks, chunks and a ground ring
+function blast(at){
+  const big=R(.8,1.25),sg=()=>Math.random()<.5?-1:1,spin=k=>new V(R(-k,k),R(-k,k),R(-k,k)),lump=r=>new THREE.IcosahedronGeometry(r,Math.random()<.5?0:1),sq=o=>{o.scale.set(R(.6,1.4),R(.6,1.4),R(.6,1.4))};
+  const f=bit(...ball(1.3*big,0xfff2b0,1),at,new V,R(.12,.22),R(12,18),0);f.o.scale.set(R(.8,1.2),R(.8,1.2),R(.8,1.2));
+  const core=[0xffe27a,0xffb52e,0xff7a18,0xe0480f,0xb8300c],nf=(10+Math.random()*9)|0;
+  for(let i=0;i<nf;i++){const c=core[(Math.random()*core.length)|0],a=R(0,6.28),sp=R(1,8)*big,up=R(1,9)*big,b=bit(lump(R(.45,1.25)*big),glow(c,R(.8,1)),at.clone().add(new V(R(-.7,.7),R(-.2,.6),R(-.7,.7))),new V(Math.cos(a)*sp,up,Math.sin(a)*sp),R(.25,.85),R(1.2,3.4),0,spin(5));sq(b.o);b.drag=R(.08,.3)}
+  const ns=(8+Math.random()*10)|0;
+  for(let i=0;i<ns;i++){const g=R(.1,.28),b=bit(lump(R(.5,1.2)*big),glow([0x38342e,0x2a2824,0x4a463e,0x5a554a][i%4],R(.55,.85)),at.clone().add(new V(R(-1.2,1.2),R(0,1.4),R(-1.2,1.2))),new V(R(-3.2,3.2),R(1.5,7),R(-3.2,3.2)),R(1.3,3.1),R(.4,1.3),0,spin(1.2));b.rise=R(.6,2.4);b.drag=R(.1,.4);sq(b.o);b.o.scale.y*=R(.7,1.5)}
+  const nk=(18+Math.random()*22)|0;
+  for(let i=0;i<nk;i++){const a=R(0,6.28),sp=R(5,17)*big,up=R(2,15),v=new V(Math.cos(a)*sp,up,Math.sin(a)*sp),b=bit(new THREE.BoxGeometry(.045,.045,R(.35,.9)),glow([0xfff0a0,0xffc040,0xff8a20][i%3],1),at,v,R(.25,.8),0,R(14,22));b.o.lookAt(at.clone().add(v));b.spin=null;b.streak=1}
+  const nd=(16+Math.random()*16)|0;
+  for(let i=0;i<nd;i++){const sz=R(.08,.34),geo=Math.random()<.5?new THREE.BoxGeometry(sz,sz*R(.5,1.4),sz*R(.6,1.6)):new THREE.TetrahedronGeometry(sz*.8),b=bit(geo,glow([0x3b2e1e,0x4d3d28,0x2c2a26,0x5b5648][i%4],1),at,new V(R(-12,12),R(5,17),R(-12,12)),R(.8,1.9),0,20,spin(14))}
+  const ring=bit(new THREE.RingGeometry(.35,.7,28),glow(0xffd9a0,.7),new V(at.x,gy(at.x,at.z)+.2,at.z),new V,R(.3,.45),R(22,30)*big,0);ring.o.rotation.x=-Math.PI/2;ring.o.material.side=THREE.DoubleSide;ring.drag=.01
+}
 function explode(p,by,own){
   if(NMG&&NMG.visible)for(const T of towers)if(!T.down&&Math.hypot(p.x-T.x,p.z-T.z)<4.2&&p.y<9)dropTower(T,p.x,p.z);
   lampExplode(p);
@@ -1264,10 +1278,7 @@ function explode(p,by,own){
   shellWalls(p,by);
   const near=Math.hypot(p.x-me.x,p.z-me.z);if(near<35)stir();boom(near,1.1);quake=Math.max(quake,Math.min(1,14/(near+4)));
   const at=p.clone();at.y=Math.max(gy(p.x,p.z)+.6,at.y);
-  bit(...ball(1.4,0xfff2b0,1),at,new V,.18,16,0);
-  for(let i=0;i<16;i++)bit(...ball(R(.7,1.4),[0xff7a18,0xffb52e,0xd83a10][i%3],.95),at,new V(R(-7,7),R(0,9),R(-7,7)),R(.3,.7),2.2,0);
-  for(let i=0;i<14;i++)bit(...ball(R(.5,1),0x38342e,.75),at,new V(R(-3,3),R(1,6),R(-3,3)),R(1.2,2.4),1,0);
-  for(let i=0;i<24;i++)bit(new THREE.BoxGeometry(.22,.22,.22),glow(0x3b2e1e,1),at,new V(R(-11,11),R(5,15),R(-11,11)),R(.8,1.6),0,20);
+  blast(at);
   if(p.y-gy(p.x,p.z)<3.2)dig(p.x,p.z,R(2.9,3.6),R(.9,1.25));
   for(const b of solids.filter(b=>b.prop&&Math.hypot(b.prop.x-p.x,b.prop.z-p.z)<6))if(b.prop.fall===0)knock(b,Math.atan2(b.prop.x-p.x,b.prop.z-p.z),9);
   for(const q of loose){const d=q.m.position.distanceTo(p);if(d<6){const k=(6-d)*1.6,n=q.m.position.clone().sub(p).normalize();q.v.addScaledVector(n,k);q.v.y+=k*.7;q.w.set(R(-6,6),R(-6,6),R(-6,6));q.asleep=false}}
@@ -1352,7 +1363,9 @@ function ordnance(dt){
     a.copy(next);if((q.trail-=dt)<=0){q.trail=.025;bit(...ball(.22,0xbdb8ac,.6),a,new V(0,.5,0),.6,2,0)}}
   for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.life-=dt;if(b.life<=0){scene.remove(b.o);b.o.geometry.dispose();b.o.material.dispose();booms.splice(i,1);continue}
     b.v.y-=b.grav*dt;b.o.position.addScaledVector(b.v,dt);const low=b.grav?gy(b.o.position.x,b.o.position.z)+.1:0;if(b.grav&&b.o.position.y<low){b.o.position.y=low;b.v.set(0,0,0)}
-    if(b.grow){b.v.multiplyScalar(Math.pow(.15,dt));b.o.scale.multiplyScalar(1+b.grow*dt*.5)}
+    if(b.spin){b.o.rotation.x+=b.spin.x*dt;b.o.rotation.y+=b.spin.y*dt;b.o.rotation.z+=b.spin.z*dt}
+    if(b.rise)b.v.y+=b.rise*dt;if(b.fade&&b.o.scale.z>0)b.o.scale.z=Math.max(.05,b.o.scale.z*(1-b.fade*dt));
+    if(b.grow){b.v.multiplyScalar(Math.pow(b.drag||.15,dt));b.o.scale.multiplyScalar(1+b.grow*dt*.5)}
     b.o.material.opacity=Math.min(.95,b.base*b.life/b.max)}
 }
 function clearOrdnance(){shells.forEach(q=>scene.remove(q.o));booms.forEach(b=>scene.remove(b.o));shells=[];booms=[];quake=0}
@@ -1844,7 +1857,7 @@ function end(won){state='over';document.exitPointerLock&&document.exitPointerLoc
   const place=won?1:alive().length+1;
   setTimeout(()=>{$('menu').style.display='flex';$('menu').querySelector('h1').textContent=won?'VICTOR':'FALLEN';$('sub').textContent=`${look.name?look.name+' placed':'Placed'} #${place} of ${field()+1} with ${me.kills} takedowns.`;$('play').textContent='Play again';$('home').style.display=''},won?1200:3200)}
 function step(dt){
-  t+=dt;if(trig&&state==='play'&&(!me.car||me.car.heli)&&!me.gun&&!(tm&&tm.air))fire();if((trig||held&&touchOn)&&state==='play'&&me.car&&me.car.gunner===me)fire();secTick(dt);crewTick(dt);perchTick();towerTick(dt);hueyTick(dt);
+  t+=dt;edgeLook(dt);if(trig&&state==='play'&&(!me.car||me.car.heli)&&!me.gun&&!(tm&&tm.air))fire();if((trig||held&&touchOn)&&state==='play'&&me.car&&me.car.gunner===me)fire();secTick(dt);crewTick(dt);perchTick();towerTick(dt);hueyTick(dt);
   if(!camp&&!tm&&t>25&&zone.r>6)zone.r-=dt*(DEEP?(zone.r>45?.55:.25):zone.r>60?1.1:.5);if(tm)tmTick(dt);
   sun.position.set(me.x+40,70,me.z+20);sun.target.position.set(me.x,0,me.z);sun.target.updateMatrixWorld();
   ring.position.x=zone.x;ring.position.z=zone.z;ring.scale.set(zone.r,1,zone.r);
@@ -1939,9 +1952,10 @@ function loopBody(now){const dt=Math.min(.05,(now-last)/1000);last=now;quake*=Ma
   if(state==='cine'){cutscene(dt);ordnance(dt)}if(vm&&(state==='cine'||state==='finale'))vm.visible=false;if(state!=='cine'&&state!=='finale'){view();hud();if(camp)campHud()}nightRoyale(dt);nightLights(dt);lampTick(dt);helmetTick(dt);if(state==='play'||state==='over'){lampCool-=dt;if(lampCool<=0){lampsHit();lampCool=.08}}touchHud();animate(state==='pause'||state==='menu'?0:dt);if(state==='pause'&&nmRain&&NMG&&NMG.visible)rainTick(dt);if(state==='finale')finalePose();tidy();scene.userData.sky.position.set(cam.position.x,0,cam.position.z);renderer.render(scene,cam)}
 // touch controls: left thumb moves, right thumb drags to look, buttons do the rest
 let touchOn=false;
-{const pad=$('touch'),stick=$('stick'),knob=$('knob');let move_=null,looks=new Map,firing=null;
+{const pad=$('touch'),stick=$('stick'),knob=$('knob');let move_=null,looks=new Map,firing=null;const howPC=$('how').innerHTML;
   const enable=()=>{if(touchOn)return;touchOn=true;document.body.classList.add('touch');$('how').innerHTML='Left thumb: move (push all the way to sprint)<br>Right thumb: drag to look · FIRE can be dragged to aim<br>SWAP changes weapon · KNIFE takes down an enemy up close<br>In a jeep, SEAT swaps between driving and the M60<br>Push forward into a tower ladder to climb it<br>USE opens doors and boards jeeps, tanks and cannons<br>Red squares are enemy tanks. Brown crates give ammo, white crates heal.<br>Stay inside the gas ring. Best played sideways.';$('cine').querySelector('.bar.b').textContent='Tap to skip'};
   const drive_=(dx,dy)=>{const l=Math.hypot(dx,dy),m=Math.min(1,l/50),x=l?dx/l*m:0,y=l?dy/l*m:0;knob.style.transform=`translate(${x*38}px,${y*38}px)`;
+    if(airOn()){window.airX=x;window.airY=y;keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;return}window.airX=window.airY=0;
     keys.KeyW=y<-.3;keys.KeyS=y>.4;keys.KeyA=x<-.38;keys.KeyD=x>.38;keys.ShiftLeft=l>66&&y<-.3};
   const turn=(dx,dy)=>{const k=zoom?.0015:.0062;yaw-=dx*k;pitch=Math.max(-.7,Math.min(tm&&tm.air?1.25:.5,pitch-dy*k*.8))};
   const home=()=>{stick.style.left=stick.style.top='';drive_(0,0)};
@@ -1957,13 +1971,16 @@ let touchOn=false;
   button('bFire',(e,b)=>{stopFire();b.classList.add('on');looks.set(e.pointerId,[e.clientX,e.clientY]);fire();firing=setInterval(()=>{if(state==='play')fire();else stopFire()},650)},stopFire);
   button('bJump',()=>keys.Space=true,()=>keys.Space=false);
   button('bScope',()=>zoom=!zoom);
-  button('bLoad',()=>reloadHeld());
+  button('bLoad',()=>{if(airOn())window.thrDn=true;else reloadHeld()},()=>{window.thrDn=false});
   button('bSwap',()=>swapWeapon());
   button('bSeat',()=>swapSeat());
   button('bKnife',()=>knife());
   button('bUse',()=>{toggleCar();releaseTouch()});
   button('bPause',()=>pause());
   $('cine').addEventListener('pointerdown',e=>{if(touchOn&&state==='cine'&&intro.t>.4){e.preventDefault();finishIntro()}});
+  // pressing W A S D on a real keyboard switches from touch controls to full PC controls
+  const disable=()=>{if(!touchOn)return;releaseTouch();touchOn=false;document.body.classList.remove('touch');pad.style.display='none';$('how').innerHTML=howPC;try{say('Keyboard and mouse controls')}catch(_){}};
+  addEventListener('keydown',e=>{if(touchOn&&e.isTrusted&&!e.repeat&&(e.code==='KeyW'||e.code==='KeyA'||e.code==='KeyS'||e.code==='KeyD'))disable()},true);
   addEventListener('touchstart',enable,{passive:true,capture:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   addEventListener('gesturestart',e=>e.preventDefault());
@@ -1971,7 +1988,7 @@ let touchOn=false;
 }
 function touchHud(){
   if(!touchOn)return;const show=state==='play'?'block':'none',pad=$('touch');if(pad.style.display!==show){pad.style.display=show;if(show==='none')releaseTouch()}
-  if(state!=='play')return;const can=!me.rag&&!(me.dust>0)&&(camp&&(camp.prompt||camp.beats[camp.i]&&camp.beats[camp.i].on)||me.car||me.gun||nearDoor()||nearGun()||nearCar()||nearRide()||me.ladder||ladderNear());$('bSeat').style.display=hasGun(me.car)?'block':'none';$('bUse').style.display=can?'block':'none';$('bScope').classList.toggle('on',zoom);$('bKnife').style.background=knifeTarget()?'rgba(190,48,28,.85)':'';
+  if(state!=='play')return;const can=!me.rag&&!(me.dust>0)&&(camp&&(camp.prompt||camp.beats[camp.i]&&camp.beats[camp.i].on)||me.car||me.gun||nearDoor()||nearGun()||nearCar()||nearRide()||me.ladder||ladderNear());$('bSeat').style.display=hasGun(me.car)?'block':'none';$('bUse').style.display=can?'block':'none';$('bScope').classList.toggle('on',zoom);{const ao=airOn();$('bJump').textContent=ao?'THR+':'JUMP';$('bLoad').textContent=ao?'THR-':'LOAD'}$('bKnife').style.background=knifeTarget()?'rgba(190,48,28,.85)':'';
   const a=$('ammo');a.textContent=a.textContent.replace(/ · E to [^·]+/g,'').replace(/Click to fire/g,'FIRE shoots the');
   assistTick();
 }
@@ -2036,11 +2053,14 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
   unlabel();if(b===$('play'))$('home').onclick() /* a different mode: leave this game first */},true);
 let locked=false;
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)locked=true;else if(locked){locked=false;pause()}});
-addEventListener('keydown',e=>{if(state==='cine'){if((e.code==='Enter'||e.code==='Space')&&!e.repeat&&intro.t>.4){e.preventDefault();finishIntro()}return}keys[e.code]=true;if(e.code==='KeyR')reloadHeld();if(e.code==='KeyQ'&&!e.repeat)knife();if(e.code==='Digit1')equip(0);if(e.code==='Digit2'&&state==='play'&&!me.car&&!me.gun&&!(tm&&tm.air))equip(1);if(e.code==='KeyM'&&!e.repeat)toggleMusic();if(e.code==='KeyV'&&!e.repeat&&state==='play'&&!(tm&&tm.air))fpv=!fpv;if(e.code==='KeyE'&&!e.repeat)toggleCar();if(e.code==='KeyF'&&!e.repeat)swapSeat();if(e.code==='Escape')pause();if(e.code==='Space')e.preventDefault()});
-addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('mousemove',e=>{if(state!=='play'||!(locked||e.buttons))return;const s=zoom?.0009:.0025;yaw-=e.movementX*s;pitch=Math.max(-.7,Math.min(tm&&tm.air?1.25:.5,pitch-e.movementY*s))});
-let trig=false,wheelAt=0;addEventListener('wheel',e=>{if(state==='play'&&performance.now()-wheelAt>220){wheelAt=performance.now();swapWeapon()}},{passive:true});addEventListener('mouseup',e=>{if(e.button===0)trig=false});addEventListener('blur',()=>trig=false);
-el.addEventListener('mousedown',e=>{if(state!=='play')return;if(!locked)lock();if(e.button===2)zoom=true;else{trig=true;fire()}});
+addEventListener('keydown',e=>{if(state==='cine'){if((e.code==='Enter'||e.code==='Space')&&!e.repeat&&intro.t>.4){e.preventDefault();finishIntro()}return}keys[e.code]=true;if(e.code==='KeyZ'&&state==='play')zoom=true;if(e.code==='KeyR')reloadHeld();if(e.code==='KeyQ'&&!e.repeat)knife();if(e.code==='Digit1')equip(0);if(e.code==='Digit2'&&state==='play'&&!me.car&&!me.gun&&!(tm&&tm.air))equip(1);if(e.code==='KeyM'&&!e.repeat)toggleMusic();if(e.code==='KeyV'&&!e.repeat&&state==='play'&&!(tm&&tm.air))fpv=!fpv;if(e.code==='KeyE'&&!e.repeat)toggleCar();if(e.code==='KeyF'&&!e.repeat)swapSeat();if(e.code==='Escape')pause();if(e.code==='Space')e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyZ')zoom=false});
+let noLock=false,mxp=-1;
+function edgeLook(dt){const on=noLock&&!locked&&state==='play'&&!touchOn;document.body.style.cursor=on?'none':'';if(!on||mxp<0)return;const z=innerWidth*.12,k=zoom?.5:1;
+  if(mxp<z)yaw+=(1-mxp/z)*3.4*k*dt;else if(mxp>innerWidth-z)yaw-=(1-(innerWidth-mxp)/z)*3.4*k*dt}
+addEventListener('mousemove',e=>{mxp=e.clientX;if(state!=='play'||!(locked||noLock||e.buttons))return;const s=zoom?.0009:.0025;yaw-=e.movementX*s;pitch=Math.max(-.7,Math.min(tm&&tm.air?1.25:.5,pitch-e.movementY*s))});
+let trig=false,wheelAt=0;addEventListener('mouseup',e=>{if(e.button===0)trig=false});addEventListener('blur',()=>trig=false);
+el.addEventListener('mousedown',e=>{if(state!=='play')return;if(!locked){lock();setTimeout(()=>{if(!locked&&state==='play'&&!touchOn)noLock=true},600)}if(e.button===2)zoom=true;else{trig=true;fire()}});
 addEventListener('mouseup',e=>{if(e.button===2)zoom=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 // ───── Hueys passing over the treetops ─────
@@ -2715,11 +2735,14 @@ function cutCam(){if(airCut.land){landCam();return}const c=airCut,p=pp,w=wm,f=ne
   else if(c.ph===0){cam.position.copy(P).addScaledVector(r,-4).addScaledVector(f,3);cam.position.y+=1.6;at=W.clone().addScaledVector(f,4)}
   else{const cp=Math.cos(p.ps),ff=new V(Math.sin(p.h)*cp,Math.sin(p.ps),Math.cos(p.h)*cp);cam.position.copy(P).addScaledVector(ff,-15);cam.position.y+=4.2;at=P.clone().addScaledVector(ff,28)}
   cam.lookAt(at)}
+const airOn=()=>!!(tm&&tm.air&&pp&&state==='play'&&!me.dead&&!me.car);
 function pilotStep(dt){const p=pp;
   if(airCut)return;
   if(me.dead){if(!p.fall){p.fall=true;p.vy=Math.sin(p.ps)*p.v*.3;p.vx=Math.sin(p.h)*p.v*.6;p.vz=Math.cos(p.h)*p.v*.6;p.spin=0;p.sm=0}
     if(!p.done&&fallStep(p,dt)){p.done=true;p.g.visible=false}me.x=p.x;me.y=p.y;me.z=p.z;return}
   if(!tm.real)me.hp=Math.min(100,me.hp+dt*1.2);
+  if(touchOn){const sx=window.airX||0,sy=window.airY||0;if(sx||sy){yaw-=sx*1.7*dt;const dy2=wrapA(yaw-p.h);if(Math.abs(dy2)>1)yaw=p.h+Math.sign(dy2);if(Math.abs(sy)>.05)pitch=Math.max(-.7,Math.min(1.25,-sy*.75))}
+    if(keys.Space)p.thr=Math.min(1,p.thr+.5*dt);if(window.thrDn)p.thr=Math.max(0,p.thr-.5*dt)}
   if(p.land){p.v=Math.max(0,p.v-(p.v>20?16:10)*dt);p.x=Math.max(SKF[0]-72,Math.min(SKF[0]+72,p.x+Math.sin(p.h)*p.v*dt));p.z=Math.max(SKF[1]-8,Math.min(SKF[1]+8,p.z+Math.cos(p.h)*p.v*dt));p.y=SKFY+1.65;p.ps=0;p.roll*=Math.pow(.02,dt);p.g.position.set(p.x,p.y,p.z);p.g.rotation.set(0,p.h,p.roll,'YXZ');p.g.userData.prop.rotation.z+=dt*Math.max(4,p.v);me.x=p.x;me.y=p.y;me.z=p.z;if(p.v<2&&!tm.over)raidEnd(raidDone(),'landed');return}
   const sp=p.spec||PLN[0];if(assist){const d=wrapA(yaw-p.h);p.h+=Math.max(-1.5*sp.turn*dt,Math.min(1.5*sp.turn*dt,d));p.roll+=((-Math.max(-.9,Math.min(.9,d*1.2)))-p.roll)*Math.min(1,dt*4);const want=Math.max(-.9,Math.min(.9,pitch));p.ps+=Math.max(-1.2*dt,Math.min(1.2*dt,want-p.ps));p.v+=(55*sp.spd-p.v)*dt;
     const dc=Math.hypot(p.x-AIRC[0],p.z-AIRC[1]);if(dc>250)yaw+=wrapA(Math.atan2(AIRC[0]-p.x,AIRC[1]-p.z)-yaw)*Math.min(1,dt*1.6)}
